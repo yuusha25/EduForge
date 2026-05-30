@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  GURU
+  SISWA
+}
+
+enum FileType {
+  PDF
+  PPT
+  VIDEO
+}
+
+enum QuizStatus {
+  DRAFT
+  PUBLISHED
+}
+
+model User {
+  id           String        @id @default(uuid())
+  name         String
+  email        String        @unique
+  passwordHash String
+  role         Role
+  createdAt    DateTime      @default(now())
+  classesTaught Class[]      @relation("TeacherClasses")
+  classesJoined ClassMember[]
+  quizAttempts  QuizAttempt[]
+}
+
+model Class {
+  id          String        @id @default(uuid())
+  teacherId   String
+  teacher     User          @relation("TeacherClasses", fields: [teacherId], references: [id])
+  name        String
+  description String?
+  createdAt   DateTime      @default(now())
+  members     ClassMember[]
+  sections    Section[]
+  quizzes     Quiz[]
+}
+
+model ClassMember {
+  classId   String
+  studentId String
+  class     Class @relation(fields: [classId], references: [id])
+  student   User  @relation(fields: [studentId], references: [id])
+
+  @@id([classId, studentId])
+}
+
+model Section {
+  id          String     @id @default(uuid())
+  classId     String
+  class       Class      @relation(fields: [classId], references: [id])
+  title       String
+  orderIndex  Int
+  createdAt   DateTime   @default(now())
+  materials   Material[]
+  quizzes     Quiz[]
+}
+
+model Material {
+  id        String   @id @default(uuid())
+  sectionId String
+  section   Section  @relation(fields: [sectionId], references: [id])
+  title     String
+  fileUrl   String
+  fileType  FileType
+  createdAt DateTime @default(now())
+  quizzes   Quiz[]
+}
+
+model Quiz {
+  id         String     @id @default(uuid())
+  classId    String
+  class      Class      @relation(fields: [classId], references: [id])
+  sectionId  String?
+  section    Section?   @relation(fields: [sectionId], references: [id])
+  materialId String?
+  material   Material?  @relation(fields: [materialId], references: [id])
+  title      String
+  status     QuizStatus @default(DRAFT)
+  createdAt  DateTime   @default(now())
+  questions  Question[]
+  quizAttempts QuizAttempt[]
+}
+
+model Question {
+  id            String @id @default(uuid())
+  quizId        String
+  quiz          Quiz   @relation(fields: [quizId], references: [id])
+  questionText  String
+  options       Json
+  correctAnswer String
+}
+
+model QuizAttempt {
+  id        String   @id @default(uuid())
+  quizId    String
+  quiz      Quiz     @relation(fields: [quizId], references: [id])
+  studentId String
+  student   User     @relation(fields: [studentId], references: [id])
+  score     Float
+  answers   Json
+  createdAt DateTime @default(now())
+
+  @@unique([quizId, studentId])
+}
